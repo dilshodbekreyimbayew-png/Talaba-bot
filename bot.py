@@ -37,9 +37,9 @@ def handle_message(message):
             model="llama-3.3-70b-versatile",
         )
         answer = chat_completion.choices[0].message.content
-        bot.reply_to(message, answer)
+        bot.send_message(message.chat.id, answer)
     except Exception as e:
-        bot.reply_to(message, f"Xatolik: {e}")
+        bot.send_message(message.chat.id, f"Xatolik: {e}")
 
 def run_bot():
     print("Bot ishga tushdi...")
