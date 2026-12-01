@@ -1,14 +1,12 @@
 import os
-import time
 import telebot
-from mistralai.client import MistralClient
+from mistralai.client import Mistral
 
-# Tokeningizni va API kalitingizni shu yerga yozing
-TELEGRAM_TOKEN = "BU_YERGA_TELEGRAM_TOKENNI_QOYING"
-MISTRAL_KEY = "BU_YERGA_MISTRAL_API_KEYNI_QOYING"
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
+MISTRAL_KEY = os.environ.get("MISTRAL_KEY")
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
-client = MistralClient(api_key=MISTRAL_KEY)
+client = Mistral(api_key=MISTRAL_KEY)
 
 @bot.message_handler(commands=['start', 'help'])
 def send_welcome(message):
