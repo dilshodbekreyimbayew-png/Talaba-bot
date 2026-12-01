@@ -34,7 +34,7 @@ def handle_message(message):
     try:
         chat_completion = client.chat.completions.create(
             messages=[{"role": "user", "content": message.text}],
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-120b",
         )
         answer = chat_completion.choices[0].message.content
         bot.send_message(message.chat.id, answer)
