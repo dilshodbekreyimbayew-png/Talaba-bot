@@ -6,7 +6,7 @@ from mistralai.client import Mistral
 
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 MISTRAL_KEY = os.environ.get("MISTRAL_KEY")
-MY_ID = "@Rembo2003"
+MY_ID = 7617021922
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 client = Mistral(api_key=MISTRAL_KEY)
