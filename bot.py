@@ -1,7 +1,6 @@
 import os
-import threading
-from flask import Flask
 import telebot
+from flask import Flask, request
 from openai import OpenAI
 
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
@@ -16,6 +15,17 @@ app = Flask(__name__)
 @app.route('/')
 def health():
     return "Bot is running!", 200
+
+# Telegram xabarlarni shu manzilga yuboradi
+@app.route(f'/{TELEGRAM_TOKEN}', methods=['POST'])
+def webhook():
+    if request.headers.get('content-type') == 'application/json':
+        json_string = request.get_data().decode('utf-8')
+        update = telebot.types.Update.de_json(json_string)
+        bot.process_new_updates([update])
+        return '', 200
+    else:
+        return '', 403
 
 @bot.message_handler(commands=['start', 'help'])
 def send_welcome(message):
@@ -41,11 +51,14 @@ def handle_message(message):
     except Exception as e:
         bot.send_message(message.chat.id, f"Xatolik: {e}")
 
-def run_bot():
-    print("Bot ishga tushdi...")
-    bot.infinity_polling()
+# Webhook'ni o'rnatish (Render'ning manzili bilan)
+@app.before_first_request
+def setup_webhook():
+    render_url = os.environ.get("RENDER_EXTERNAL_URL", "https://talaba-bot-5huh.onrender.com")
+    webhook_url = f"{render_url}/{TELEGRAM_TOKEN}"
+    bot.remove_webhook()
+    bot.set_webhook(url=webhook_url)
 
 if __name__ == "__main__":
-    threading.Thread(target=run_bot).start()
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
