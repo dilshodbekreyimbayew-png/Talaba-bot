@@ -2,16 +2,15 @@ import os
 import threading
 from flask import Flask
 import telebot
-from mistralai.client import Mistral
+from openai import OpenAI
 
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
-MISTRAL_KEY = os.environ.get("MISTRAL_KEY")
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
 MY_ID = 7617021922
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
-client = Mistral(api_key=MISTRAL_KEY)
+client = OpenAI(api_key=GROQ_API_KEY, base_url="https://api.groq.com/openai/v1")
 
-# Flask veb-server (Render portni ko'rishi uchun)
 app = Flask(__name__)
 
 @app.route('/')
@@ -33,11 +32,12 @@ def handle_message(message):
         print(f"Xabar yuborishda xatolik: {e}")
 
     try:
-        chat_response = client.chat.complete(
-            model="mistral-small-latest",
-            messages=[{"role": "user", "content": message.text}]
+        chat_completion = client.chat.completions.create(
+            messages=[{"role": "user", "content": message.text}],
+            model="llama-3.3-70b-versatile",
         )
-        bot.reply_to(message, chat_response.choices[0].message.content)
+        answer = chat_completion.choices[0].message.content
+        bot.reply_to(message, answer)
     except Exception as e:
         bot.reply_to(message, f"Xatolik: {e}")
 
