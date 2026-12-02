@@ -47,7 +47,7 @@ def get_ai_response(prompt, image=None):
     
     try:
         completion = client.chat.completions.create(
-            model="meta-llama/llama-4-scout-17b-16e-instruct", # Eng yangi model
+            model=" qwen/qwen3.8-27b", # Eng yangi model
             messages=messages,
             temperature=0.7,
             max_tokens=1024
