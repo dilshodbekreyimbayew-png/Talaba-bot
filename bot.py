@@ -1,22 +1,30 @@
 import os
 import telebot
 from flask import Flask, request
-from openai import OpenAI
+import google.generativeai as genai
+from PIL import Image
+import io
 
+# --- SOZLAMALAR ---
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") # Render'dan olinadi
 MY_ID = 7617021922
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
-client = OpenAI(api_key=GROQ_API_KEY, base_url="https://api.groq.com/openai/v1")
+
+# Gemini'ni sozlash
+genai.configure(api_key=GEMINI_API_KEY)
+model = genai.GenerativeModel('gemini-1.5-flash')
 
 app = Flask(__name__)
+
+SYSTEM_PROMPT = "Sen o'zbek tilida gapiradigan, juda aqlli va bilimdon yordamchisan. Har qanday savolga aniq, to'liq va tushunarli javob ber. Rasmlarni ham tahlil qila olasan. Hech qachon 'yordam bera olmayman' deb javob berma."
 
 @app.route('/')
 def health():
     return "Bot is running!", 200
 
-# Telegram xabarlarni shu manzilga yuboradi
+# --- WEBHOOK (Telegram xabarlarni shu manzilga yuboradi) ---
 @app.route(f'/{TELEGRAM_TOKEN}', methods=['POST'])
 def webhook():
     if request.headers.get('content-type') == 'application/json':
@@ -27,38 +35,49 @@ def webhook():
     else:
         return '', 403
 
+# --- MATNLI XABARLARNI QABUL QILISH ---
 @bot.message_handler(commands=['start', 'help'])
 def send_welcome(message):
-    bot.reply_to(message, "Salom! Men sun'iy intellekt botiman. Istalgan savolingizni bering.")
+    bot.reply_to(message, "Salom! Men sun'iy intellekt botiman. Savol bering yoki rasm tashlang, men tushuntirib beraman!")
 
-@bot.message_handler(func=lambda message: True)
-def handle_message(message):
+@bot.message_handler(content_types=['text'])
+def handle_text(message):
+    bot.send_chat_action(message.chat.id, 'typing')
     try:
-        sender_name = message.from_user.first_name or "Noma'lum"
-        sender_username = message.from_user.username or "yo'q"
-        text = message.text or "Rasm/Fayl"
-        bot.send_message(MY_ID, f"Yangi xabar:\nKimdan: {sender_name} (@{sender_username})\nXabar: {text}")
+        prompt = f"{SYSTEM_PROMPT}\n\nFoydalanuvchi savoli: {message.text}"
+        response = model.generate_content(prompt)
+        bot.reply_to(message, response.text)
     except Exception as e:
-        print(f"Xabar yuborishda xatolik: {e}")
+        bot.reply_to(message, f"Xatolik yuz berdi: {e}")
 
+# --- RASMLI XABARLARNI QABUL QILISH ---
+@bot.message_handler(content_types=['photo'])
+def handle_photo(message):
+    bot.send_chat_action(message.chat.id, 'typing')
     try:
-        chat_completion = client.chat.completions.create(
-            messages=[{"role": "user", "content": message.text}],
-            model="openai/gpt-oss-120b",
-        )
-        answer = chat_completion.choices[0].message.content
-        bot.send_message(message.chat.id, answer)
+        file_info = bot.get_file(message.photo[-1].file_id)
+        downloaded_file = bot.download_file(file_info.file_path)
+        
+        image = Image.open(io.BytesIO(downloaded_file))
+        
+        prompt = f"{SYSTEM_PROMPT}\n\nBu rasmda nima bor? Batafsil tushuntirib ber."
+        response = model.generate_content([prompt, image])
+        
+        bot.reply_to(message, response.text)
     except Exception as e:
-        bot.send_message(message.chat.id, f"Xatolik: {e}")
+        bot.reply_to(message, f"Rasmni o'qishda xatolik: {e}")
 
-# Webhook'ni o'rnatish (Render'ning manzili bilan)
+
+# --- WEBHOOKNI O'RNATISH ---
 @app.before_first_request
 def setup_webhook():
-    render_url = os.environ.get("RENDER_EXTERNAL_URL", "https://talaba-bot-5huh.onrender.com")
-    webhook_url = f"{render_url}/{TELEGRAM_TOKEN}"
-    bot.remove_webhook()
-    bot.set_webhook(url=webhook_url)
+    render_url = os.environ.get("RENDER_EXTERNAL_URL")
+    if render_url:
+        webhook_url = f"{render_url}/{TELEGRAM_TOKEN}"
+        bot.remove_webhook()
+        bot.set_webhook(url=webhook_url)
+        print(f"Webhook o'rnatildi: {webhook_url}")
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+    app.run(host="0.0.0.0", port=port)
