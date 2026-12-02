@@ -1,3 +1,5 @@
-flask
+
+Flask
 pyTelegramBotAPI
-openai
+google-generativeai
+Pillow
