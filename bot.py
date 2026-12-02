@@ -6,8 +6,9 @@ from PIL import Image
 import io
 
 # --- SOZLAMALAR ---
-TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") # Render'dan olinadi
+# BU YERGA O'Z KALITLARINGIZNI YOZING (qo'shtirnoq ichiga)
+TELEGRAM_TOKEN = "9217281526:AAECUvgG3w-c8JNvA9qSRuDt_sNzdhgdwuk"
+GEMINI_API_KEY = "AQ.Ab8RN6KGPP0hF9u2D3eAwZ2h7AMZUSG6ST8LvE9CsjmfIcAqrw"
 MY_ID = 7617021922
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
@@ -67,7 +68,6 @@ def handle_photo(message):
     except Exception as e:
         bot.reply_to(message, f"Rasmni o'qishda xatolik: {e}")
 
-
 # --- WEBHOOKNI O'RNATISH ---
 def setup_webhook():
     render_url = os.environ.get("RENDER_EXTERNAL_URL")
@@ -77,7 +77,6 @@ def setup_webhook():
         bot.set_webhook(url=webhook_url)
         print(f"Webhook o'rnatildi: {webhook_url}")
 
-# Flask 3.x uchun to'g'ri chaqirish usuli
 with app.app_context():
     setup_webhook()
 
