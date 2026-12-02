@@ -69,7 +69,6 @@ def handle_photo(message):
 
 
 # --- WEBHOOKNI O'RNATISH ---
-@app.before_first_request
 def setup_webhook():
     render_url = os.environ.get("RENDER_EXTERNAL_URL")
     if render_url:
@@ -77,6 +76,10 @@ def setup_webhook():
         bot.remove_webhook()
         bot.set_webhook(url=webhook_url)
         print(f"Webhook o'rnatildi: {webhook_url}")
+
+# Flask 3.x uchun to'g'ri chaqirish usuli
+with app.app_context():
+    setup_webhook()
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 10000))
