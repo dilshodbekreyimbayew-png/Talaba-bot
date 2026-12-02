@@ -47,7 +47,7 @@ def get_ai_response(prompt, image=None):
     
     try:
         completion = client.chat.completions.create(
-            model="llama-3.2-11b-vision-preview", 
+            model="meta-llama/llama-4-scout-17b-16e-instruct", # Eng yangi model
             messages=messages,
             temperature=0.7,
             max_tokens=1024
@@ -58,7 +58,7 @@ def get_ai_response(prompt, image=None):
 
 @bot.message_handler(commands=['start', 'help'])
 def send_welcome(message):
-    bot.reply_to(message, "Salom! Men Groq AI botiman. Savol bering yoki rasm tashlang!")
+    bot.reply_to(message, "Salom! Men sun'iy intellekt botiman. Savol bering yoki rasm tashlang!")
 
 @bot.message_handler(content_types=['text'])
 def handle_text(message):
