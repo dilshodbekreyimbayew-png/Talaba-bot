@@ -1,15 +1,14 @@
 import os
 import telebot
 from flask import Flask, request
-from google import genai
-from google.genai import types
 from PIL import Image
 import io
+import requests
+import base64
 
 # --- SOZLAMALAR ---
-TELEGRAM_TOKEN = "9217281526:AAECUvgG3w-c8JNvA9qSRuDt_sNzdhgdwuk"
-GEMINI_API_KEY = "AQ.Ab8RN6KGPP0hF9u2D3eAwZ2h7AMZUSG6ST8LvE9CsjmfIcAqrw"
-MY_ID = 7617021922
+TELEGRAM_TOKEN = "SIZNING_TELEGRAM_TOKENINGIZ"
+GEMINI_API_KEY = "SIZNING_GEMINI_KALITINGIZ"
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 app = Flask(__name__)
@@ -30,22 +29,36 @@ def webhook():
     else:
         return '', 403
 
-# --- YANGI USUL: Kalitni header orqali yuborish ---
+# --- TO'G'RIDAN-TO'G'RI REST API ORQALI JAVOB OLISH ---
 def get_ai_response(prompt, image=None):
-    client = genai.Client(
-        api_key=GEMINI_API_KEY,
-        http_options=types.HttpOptions(
-            headers={'x-goog-api-key': GEMINI_API_KEY}
-        )
-    )
+    # Kalitni URL manzil orqali yuborish (AQ. kalitlar bilan aniq ishlaydi)
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GEMINI_API_KEY}"
     
-    contents = [prompt, image] if image else prompt
+    headers = {'Content-Type': 'application/json'}
     
-    response = client.models.generate_content(
-        model='gemini-1.5-flash-latest',
-        contents=contents
-    )
-    return response.text
+    parts = [{"text": prompt}]
+    
+    if image:
+        buffered = io.BytesIO()
+        image.save(buffered, format="JPEG")
+        img_str = base64.b64encode(buffered.getvalue()).decode("utf-8")
+        parts.append({
+            "inline_data": {
+                "mime_type": "image/jpeg",
+                "data": img_str
+            }
+        })
+        
+    payload = {
+        "contents": [{"parts": parts}]
+    }
+    
+    response = requests.post(url, headers=headers, json=payload)
+    
+    if response.status_code == 200:
+        return response.json()['candidates'][0]['content']['parts'][0]['text']
+    else:
+        raise Exception(f"Google API xatosi: {response.text}")
 
 @bot.message_handler(commands=['start', 'help'])
 def send_welcome(message):
